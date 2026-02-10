@@ -1,0 +1,27 @@
+{
+  "name": "seo-toolkit",
+  "version": "1.0.0",
+  "description": "Powerful SEO automation toolkit for auditing, analyzing, and optimizing websites",
+  "main": "src/index.js",
+  "bin": {
+    "seo-toolkit": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "analyze": "node src/cli.js analyze",
+    "report": "node src/cli.js report",
+    "sitemap": "node src/cli.js sitemap",
+    "keywords": "node src/cli.js keywords"
+  },
+  "keywords": ["seo", "audit", "optimization", "sitemap", "keywords"],
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0-rc.12",
+    "chalk": "^4.1.2",
+    "commander": "^11.1.0",
+    "cli-table3": "^0.6.3",
+    "ora": "^5.4.1",
+    "xml2js": "^0.6.2"
+  }
+}
