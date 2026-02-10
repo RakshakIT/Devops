@@ -1,0 +1,56 @@
+name: Deploy Preview to Temp Domain
+
+on:
+  push:
+    branches:
+      - 'claude/**'
+      - 'preview/**'
+      - 'staging'
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Surge
+        run: npm install -g surge
+
+      - name: Generate preview domain
+        id: domain
+        run: |
+          # Create a unique subdomain from repo name + branch + short SHA
+          REPO_NAME=$(echo "${{ github.repository }}" | tr '/' '-' | tr '[:upper:]' '[:lower:]')
+          BRANCH_NAME=$(echo "${{ github.head_ref || github.ref_name }}" | tr '/' '-' | tr '[:upper:]' '[:lower:]' | cut -c1-20)
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          DOMAIN="${REPO_NAME}-${BRANCH_NAME}-${SHORT_SHA}.surge.sh"
+          echo "domain=${DOMAIN}" >> "$GITHUB_OUTPUT"
+          echo "Preview will be deployed to: https://${DOMAIN}"
+
+      - name: Deploy to Surge.sh
+        run: surge ./ ${{ steps.domain.outputs.domain }}
+        env:
+          SURGE_LOGIN: ${{ secrets.SURGE_LOGIN }}
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+
+      - name: Comment preview URL on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const domain = '${{ steps.domain.outputs.domain }}';
+            const body = `🔗 **Preview deployed!**\n\nYour preview is live at: https://${domain}\n\n_This preview will be available until the surge.sh project is torn down._`;
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
